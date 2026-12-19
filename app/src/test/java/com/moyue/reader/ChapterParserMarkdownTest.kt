@@ -49,7 +49,7 @@ class ChapterParserMarkdownTest {
         introChars: Int = 250,
         firstVolumeIntro: Boolean = false
     ): String = buildString {
-        append("# 执炬者\n\n")
+        append("# 测试书名\n\n")
         var n = 1
         repeat(volumes) { v ->
             append("$heading 卷${numerals[v]} 第${v + 1}卷名\n\n")

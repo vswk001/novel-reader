@@ -15,9 +15,10 @@ import com.moyue.reader.data.db.HighlightEntity
 import java.io.File
 
 /**
- * 分页与渲染共用的 Span 构建：高亮背景、选区背景、内联图片（\uFFFC 标记）。
+ * 分页与渲染共用的 Span 构建：高亮背景、内联图片（\uFFFC 标记）。
  * 分页引擎与 StaticPage 必须用同一函数、同一参数构建文本，
  * 保证含图片行的行高在测量与渲染两侧完全一致（所排即所见）。
+ * （选区不在此处：它在绘制阶段单独画，变动时不必重建排版）
  */
 object PageSpans {
 
@@ -32,8 +33,8 @@ object PageSpans {
         0xFFF06292.toInt()  // 粉
     )
 
-    /** 选区临时背景 */
-    private const val SELECTION_COLOR = 0x44337AB7
+    /** 选区背景（ARGB）。选区不进排版，由 StaticPage 在绘制阶段单独画 */
+    const val SELECTION_COLOR = 0x44337AB7
 
     fun highlightColor(index: Int, alpha: Float = 0.38f): Int {
         val c = HIGHLIGHT_COLORS[index.coerceIn(0, HIGHLIGHT_COLORS.size - 1)]
@@ -45,7 +46,6 @@ object PageSpans {
      * @param text       待排版文本（页面切片或整章）
      * @param base       text[0] 对应的章节内偏移（页面切片时为 page.start，整章为 0）
      * @param highlights 章节内绝对区间的高亮列表
-     * @param selection  章节内绝对选区 [start, end)，null 无
      * @param images     章节内图片列表（charOffset 指向 \uFFFC 字符）
      * @param imgSpan    图片 → 放入 ImageSpan 的 Drawable（bounds 已按页面尺寸算好）
      */
@@ -53,7 +53,6 @@ object PageSpans {
         text: CharSequence,
         base: Int,
         highlights: List<HighlightEntity>,
-        selection: IntRange?,
         images: List<BookImageEntity>,
         imgSpan: (BookImageEntity) -> Drawable?
     ): SpannableStringBuilder {
@@ -70,17 +69,6 @@ object PageSpans {
                 if (h.note.isNotBlank()) {
                     sb.setSpan(UnderlineSpan(), s, e, SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
-            }
-        }
-        // 选区背景
-        if (selection != null) {
-            val s = (selection.first - base).coerceAtLeast(localStart)
-            val e = (selection.last + 1 - base).coerceAtMost(localEnd)
-            if (e > s) {
-                sb.setSpan(
-                    BackgroundColorSpan(SELECTION_COLOR), s, e,
-                    SpannableStringBuilder.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
             }
         }
         // 内联图片：标记字符偏移必须落在切片内

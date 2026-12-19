@@ -230,7 +230,7 @@ class ReaderViewModel(app: Application, savedState: SavedStateHandle) : AndroidV
      */
     private fun spannedFor(st: UiState, s: LayoutSpec) = PageSpans.apply(
         st.chapterText, 0,
-        st.highlights, null, st.images
+        st.highlights, st.images
     ) { img ->
         PageImageDrawable(
             java.io.File(repo.imageDir(bookId), img.fileName),
